@@ -480,3 +480,447 @@ draw();
 </body>
       </html>
  
+import { Chess } from "https://esm.sh/chess.js@1.4.0";
+
+const game = new Chess();
+
+const board = document.getElementById("board");
+const status = document.getElementById("status");
+const historyBox = document.getElementById("history");
+const turnBox = document.getElementById("turn");
+
+const symbols = {
+  wk:"♔", wq:"♕", wr:"♖", wb:"♗", wn:"♘", wp:"♙",
+  bk:"♚", bq:"♛", br:"♜", bb:"♝", bn:"♞", bp:"♟"
+};
+
+let selected = null;
+let reversed = false;
+let lastMove = null;
+let thinking = false;
+let timer = null;
+let whiteTime = 600;
+let blackTime = 600;
+let running = false;
+let hintSquare = null;
+let snapshots = [];
+
+function saveSnapshot() {
+  snapshots.push({
+    fen: game.fen(),
+    whiteTime,
+    blackTime
+  });
+}
+
+function draw() {
+  board.innerHTML = "";
+
+  const files = "abcdefgh";
+  const moves = selected
+    ? game.moves({ square:selected, verbose:true })
+    : [];
+
+  const check = game.isCheck() ? game.turn() : null;
+  let kingSquare = null;
+
+  if (check) {
+    for (let r=0; r<8; r++) {
+      for (let c=0; c<8; c++) {
+        const p = game.board()[r][c];
+        if (p && p.type==="k" && p.color===check) {
+          kingSquare = files[c] + (8-r);
+        }
+      }
+    }
+  }
+
+  for (let r=0; r<8; r++) {
+    for (let f=0; f<8; f++) {
+
+      const rank = reversed ? r+1 : 8-r;
+      const file = reversed ? 7-f : f;
+      const square = files[file] + rank;
+      const piece = game.get(square);
+
+      const cell = document.createElement("div");
+
+      cell.className = "square " +
+        ((rank+file)%2===0 ? "light":"dark");
+
+      if (square===selected) cell.classList.add("selected");
+      if (square===kingSquare) cell.classList.add("check");
+
+      if (lastMove &&
+          (square===lastMove.from || square===lastMove.to)) {
+        cell.classList.add("last");
+      }
+
+      const target = moves.find(m=>m.to===square);
+
+      if (target) {
+        cell.classList.add(piece ? "capture":"target");
+      }
+
+      if (hintSquare===square) {
+        cell.classList.add("selected");
+      }
+
+      if (piece) {
+        cell.textContent = symbols[piece.color+piece.type];
+      }
+
+      const coordinate = document.createElement("span");
+      coordinate.className = "coordinates";
+      coordinate.textContent = square;
+      cell.appendChild(coordinate);
+
+      cell.onclick = () => clickSquare(square);
+
+      board.appendChild(cell);
+    }
+  }
+
+  updateInfo();
+}
+
+function updateInfo() {
+  const history = game.history();
+  let html = "";
+
+  for (let i=0; i<history.length; i+=2) {
+    html += (Math.floor(i/2)+1) + ". " +
+      history[i] + " " +
+      (history[i+1] || "") + "<br>";
+  }
+
+  historyBox.innerHTML = html || "No moves yet.";
+
+  document.getElementById("moveCount").textContent =
+    "Moves: " + Math.ceil(history.length/2);
+
+  if (game.isCheckmate()) {
+    status.textContent = "Checkmate! " +
+      (game.turn()==="w" ? "Black":"White") + " wins!";
+    stopTimer();
+
+  } else if (game.isStalemate()) {
+    status.textContent = "Draw by stalemate!";
+    stopTimer();
+
+  } else if (game.isDraw()) {
+    status.textContent = "Game drawn!";
+    stopTimer();
+
+  } else {
+    status.textContent =
+      (game.turn()==="w" ? "White":"Black") +
+      " to move" +
+      (game.isCheck() ? " — CHECK!":"");
+  }
+
+  turnBox.textContent =
+    game.turn()==="w" ? "White to move":"Black to move";
+}
+
+function clickSquare(square) {
+  if (thinking || game.isGameOver()) return;
+
+  if (
+    document.getElementById("mode").value==="computer" &&
+    game.turn()==="b"
+  ) return;
+
+  const piece = game.get(square);
+
+  if (selected) {
+    try {
+      const move = game.move({
+        from:selected,
+        to:square,
+        promotion:"q"
+      });
+
+      if (move) {
+        lastMove = {from:move.from,to:move.to};
+        selected = null;
+        hintSquare = null;
+
+        draw();
+        startClock();
+
+        if (
+          document.getElementById("mode").value==="computer" &&
+          game.turn()==="b"
+        ) {
+          thinking = true;
+          setTimeout(computerMove,300);
+        }
+
+        return;
+      }
+    } catch(e) {}
+  }
+
+  if (piece && piece.color===game.turn()) {
+    selected = square;
+    hintSquare = null;
+  } else {
+    selected = null;
+  }
+
+  draw();
+}
+
+const values = {
+  p:100,
+  n:320,
+  b:330,
+  r:500,
+  q:900,
+  k:20000
+};
+
+function evaluate() {
+  let score = 0;
+  const b = game.board();
+
+  for (let r=0; r<8; r++) {
+    for (let c=0; c<8; c++) {
+      const p = b[r][c];
+      if (!p) continue;
+
+      let value = values[p.type];
+
+      if (p.type==="p") {
+        value += (p.color==="w" ? 6-r : r-1)*7;
+      }
+
+      if (p.type==="n" || p.type==="b") {
+        const center =
+          3.5-Math.abs(3.5-c) +
+          3.5-Math.abs(3.5-r);
+
+        value += center*5;
+      }
+
+      score += p.color==="w" ? value : -value;
+    }
+  }
+
+  return score;
+}
+
+function search(depth,alpha,beta) {
+  if (depth===0 || game.isGameOver()) return evaluate();
+
+  const moves = game.moves({verbose:true});
+  const maximizing = game.turn()==="w";
+
+  let best = maximizing ? -Infinity : Infinity;
+
+  for (const m of moves) {
+    game.move({
+      from:m.from,
+      to:m.to,
+      promotion:"q"
+    });
+
+    const score = search(depth-1,alpha,beta);
+    game.undo();
+
+    if (maximizing) {
+      best = Math.max(best,score);
+      alpha = Math.max(alpha,best);
+    } else {
+      best = Math.min(best,score);
+      beta = Math.min(beta,best);
+    }
+
+    if (beta<=alpha) break;
+  }
+
+  return best;
+}
+     
+function computerMove() {
+  if (game.isGameOver() || game.turn() !== "b") {
+    thinking = false;
+    return;
+  }
+
+  const moves = game.moves({ verbose:true });
+  const difficulty = Number(
+    document.getElementById("difficulty").value
+  );
+
+  const depth = difficulty===1 ? 1 :
+                difficulty===2 ? 2 : 3;
+
+  let best = null;
+  let bestScore = Infinity;
+
+  for (let i=moves.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [moves[i],moves[j]] = [moves[j],moves[i]];
+  }
+
+  for (const m of moves) {
+    game.move({
+      from:m.from,
+      to:m.to,
+      promotion:"q"
+    });
+
+    const score = search(depth-1,-Infinity,Infinity);
+    game.undo();
+
+    if (score<bestScore) {
+      bestScore = score;
+      best = m;
+    }
+  }
+
+  if (best) {
+    const move = game.move({
+      from:best.from,
+      to:best.to,
+      promotion:"q"
+    });
+
+    lastMove = {
+      from:move.from,
+      to:move.to
+    };
+  }
+
+  thinking = false;
+  draw();
+}
+
+function showHint() {
+  if (game.isGameOver() || thinking) return;
+
+  const moves = game.moves({verbose:true});
+  if (!moves.length) return;
+
+  const move = moves[Math.floor(Math.random()*moves.length)];
+
+  hintSquare = move.from;
+  selected = move.from;
+
+  draw();
+}
+
+function startClock() {
+  if (running) return;
+
+  running = true;
+
+  if (timer) clearInterval(timer);
+
+  timer = setInterval(() => {
+    if (game.isGameOver()) {
+      stopTimer();
+      return;
+    }
+
+    if (game.turn()==="w") whiteTime--;
+    else blackTime--;
+
+    document.getElementById("whiteClock").textContent =
+      format(whiteTime);
+
+    document.getElementById("blackClock").textContent =
+      format(blackTime);
+
+    if (whiteTime<=0 || blackTime<=0) {
+      stopTimer();
+
+      status.textContent =
+        whiteTime<=0
+          ? "Time over! Black wins!"
+          : "Time over! White wins!";
+    }
+  },1000);
+}
+
+function stopTimer() {
+  running = false;
+
+  if (timer) clearInterval(timer);
+
+  timer = null;
+}
+
+function format(seconds) {
+  seconds = Math.max(0,seconds);
+
+  return Math.floor(seconds/60) + ":" +
+    String(seconds%60).padStart(2,"0");
+}
+
+function newGame() {
+  stopTimer();
+
+  game.reset();
+
+  selected = null;
+  lastMove = null;
+  hintSquare = null;
+  thinking = false;
+  snapshots = [];
+
+  whiteTime = Number(
+    document.getElementById("timeControl").value
+  )*60;
+
+  blackTime = whiteTime;
+
+  document.getElementById("whiteClock").textContent =
+    format(whiteTime);
+
+  document.getElementById("blackClock").textContent =
+    format(blackTime);
+
+  draw();
+}
+
+function undo() {
+  if (thinking || !game.history().length) return;
+
+  game.undo();
+
+  if (
+    document.getElementById("mode").value==="computer" &&
+    game.turn()==="b" &&
+    game.history().length
+  ) {
+    game.undo();
+  }
+
+  selected = null;
+  lastMove = null;
+  hintSquare = null;
+
+  draw();
+}
+
+function flip() {
+  reversed = !reversed;
+  selected = null;
+  hintSquare = null;
+  draw();
+}
+
+window.newGame = newGame;
+window.undo = undo;
+window.flip = flip;
+window.showHint = showHint;
+
+draw();
+</script>
+
+</body>
+        </html>
+         
