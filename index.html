@@ -1,926 +1,531 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101b17">
-<title>Chess Center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess Center 3.0</title>
+
 <style>
-:root{
- --bg:#101b17;--panel:#1b3025;--green:#a3e6b5;
- --light:#eeeed2;--dark:#769656;--text:#fff;
-}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
- font-family:Arial,sans-serif}
-header{background:#172820;padding:17px 5%;
- display:flex;justify-content:space-between;align-items:center;
- border-bottom:1px solid #355342}
-.logo{font-size:23px;font-weight:bold;color:var(--green)}
-nav{display:flex;gap:18px;flex-wrap:wrap}
-nav a{color:white;text-decoration:none;font-size:14px}
-nav a:hover{color:var(--green)}
-.container{max-width:1100px;margin:auto;padding:24px 16px}
-.hero{text-align:center;margin:10px 0 25px}
-.hero h1{color:var(--green);font-size:32px;margin-bottom:8px}
-.muted{color:#aabbb0}
-.layout{display:grid;grid-template-columns:minmax(0,600px) minmax(230px,1fr);gap:22px;align-items:start}
-.panel{background:var(--panel);padding:17px;border-radius:13px;margin-bottom:15px}
-.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;overflow:hidden;border-radius:5px}
-.square{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;font-size:clamp(23px,7.4vw,58px);cursor:pointer;user-select:none}
-.light{background:var(--light);color:#171717}
-.dark{background:var(--dark);color:#171717}
-.square.selected{outline:4px solid #f4d35e;outline-offset:-4px}
-.square.last{background:#cdd16b}
-.square.target:after{content:"";position:absolute;width:25%;height:25%;border-radius:50%;background:#233c2b;opacity:.55}
-.square.capture:after{content:"";position:absolute;inset:5%;border:5px solid #233c2b;border-radius:50%;opacity:.5}
-.square.check{background:#e36b52}
-.coordinates{font-size:9px;position:absolute;left:3px;top:2px;opacity:.75}
-button,select{border:0;border-radius:8px;padding:11px 13px;font-weight:bold;cursor:pointer}
-button{background:var(--green);color:#14251a}
-button.secondary{background:#355342;color:white}
-button:hover{filter:brightness(1.12)}
-button:disabled{opacity:.4;cursor:not-allowed}
-.controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
-select{background:#294536;color:white;max-width:100%}
-.status{color:var(--green);font-weight:bold;margin:13px 0}
-.clock{display:flex;justify-content:space-between;gap:10px}
-.clock div{background:#102019;padding:13px;border-radius:9px;flex:1;text-align:center}
-.clock strong{font-size:23px;display:block;margin-top:5px}
-.history{background:#102019;border-radius:8px;padding:12px;min-height:90px;max-height:200px;overflow:auto;line-height:1.8}
-.features{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:24px}
-.feature{background:var(--panel);padding:20px;border-radius:12px;text-align:center}
-.feature .emoji{font-size:30px}
-footer{text-align:center;color:#9eafa5;padding:25px}
-.hidden{display:none}
-@media(max-width:750px){
- header{align-items:flex-start;gap:12px;flex-direction:column}
- .layout{grid-template-columns:1fr}
- .features{grid-template-columns:repeat(2,1fr)}
+ <div class="container">
+  <div class="game-area">
+    <div id="board"></div>
+
+    <div class="panel">
+      <h2>Chess Center</h2>
+      <div id="status">O‘yin boshlanmoqda...</div>
+
+      <select id="mode">
+        <option value="computer">Kompyuterga qarshi</option>
+        <option value="two">Ikki kishilik</option>
+      </select>
+
+      <button id="newGame">Yangi o‘yin</button>
+      <button id="undo">Yurishni qaytarish</button>
+      <button id="flip">Doskani aylantirish</button>
+      <button id="analyze">Stockfish bilan tahlil</button>
+
+      <h2>Yurishlar</h2>
+      <div id="moves"></div>
+    </div>
+  </div>
+
+  <div id="analysis">
+    <h2>O‘yin tahlili</h2>
+    <p>O‘yin tugagach, tahlilni boshlang.</p>
+  </div>
+</div>
+body{
+ margin:0;
+ background:#101b17;
+ color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ text-align:center;
+ padding:20px;
+ background:#192a21;
+ border-bottom:1px solid #405448;
+}
+header h1{color:#e5c477;margin:0}
+.container{max-width:950px;margin:20px auto;padding:12px}
+.game-area{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) 240px;
+ gap:18px;
+}
+#board{
+ width:100%;
+ aspect-ratio:1;
+ display:grid;
+ grid-template-columns:repeat(8,1fr);
+ border:5px solid #34483d;
+}
+.square{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ cursor:pointer;
+ position:relative;
+ user-select:none;
+}
+.light{background:#eeeed2}
+.dark{background:#769656}
+.square span{font-size:clamp(25px,7vw,58px)}
+.white-piece{color:white;text-shadow:1px 2px 3px #333}
+.black-piece{color:#151515}
+.selected{background:#f6f669!important}
+.possible:after{
+ content:"";
+ width:25%;height:25%;
+ border-radius:50%;
+ background:#0006;
+ position:absolute;
+}
+.panel{
+ background:#192a21;
+ padding:15px;
+ border-radius:10px;
+}
+h2{color:#e5c477;font-size:18px}
+#status{
+ background:#253b2e;
+ padding:12px;
+ border-radius:7px;
+}
+button,select{
+ width:100%;
+ padding:12px;
+ margin-top:10px;
+ border:0;
+ border-radius:6px;
+ background:#d5ae59;
+ color:#172018;
+ font-weight:bold;
+ cursor:pointer;
+}
+select{background:#304638;color:white}
+#moves{max-height:200px;overflow:auto}
+.move-row{
+ padding:7px;
+ border-bottom:1px solid #34483d;
+ font-size:14px;
+}
+#analysis{
+ margin-top:20px;
+ background:#192a21;
+ padding:15px;
+ border-radius:10px;
+}
+.analysis-row{
+ padding:10px;
+ border-bottom:1px solid #405448;
+}
+.good{color:#6fdb91}
+.bad{color:#ff7777}
+footer{text-align:center;padding:20px;color:#87998e}
+@media(max-width:650px){
+ .game-area{grid-template-columns:1fr}
 }
 </style>
-</head>
-<body>
-
-<header>
- <div class="logo">♟ CHESS CENTER</div>
- <nav>
-  <a href="#">Home</a>
-  <a href="#play">Play</a>
-  <a href="#puzzles">Puzzles</a>
-  <a href="#lessons">Lessons</a>
-  <a href="#profile">Profile</a>
- </nav>
-</header>
-
-<main class="container">
- <section class="hero">
-  <h1>WELCOME TO CHESS CENTER</h1>
-  <p class="muted">Play chess. Improve your skills. Become a champion.</p>
- </section>
-
- <section class="layout" id="play">
-  <div>
-   <div class="panel">
-    <div class="clock">
-     <div>BLACK <strong id="blackClock">10:00</strong></div>
-     <div>WHITE <strong id="whiteClock">10:00</strong></div>
-    </div>
-   </div>
-
-   <div class="board" id="board"></div>
-
-   <div class="status" id="status">White to move</div>
-
-   <div class="controls">
-    <button onclick="newGame()">New Game</button>
-    <button class="secondary" onclick="undo()">Undo</button>
-    <button class="secondary" onclick="flip()">Flip Board</button>
-   </div>
-  </div>
-
-  <aside>
-   <div class="panel">
-    <h2>♟ Game Settings</h2>
-    <p class="muted">Game mode</p>
-    <select id="mode" onchange="newGame()">
-     <option value="computer">Play vs Computer</option>
-     <option value="friend">Two Players</option>
-    </select>
-    <p class="muted">Difficulty</p>
-    <select id="difficulty">
-     <option value="1">Easy</option>
-     <option value="2" selected>Medium</option>
-     <option value="3">Hard</option>
-    </select>
-    <p class="muted">Time control</p>
-    <select id="timeControl" onchange="newGame()">
-     <option value="3">3 minutes</option>
-     <option value="5">5 minutes</option>
-     <option value="10" selected>10 minutes</option>
-     <option value="15">15 minutes</option>
-    </select>
-   </div>
-
-   <div class="panel">
-    <h3>Game Information</h3>
-    <p id="turn">White to move</p>
-    <p id="moveCount" class="muted">Moves: 0</p>
-    <div class="controls">
-     <button class="secondary" onclick="showHint()">Show Hint</button>
-    </div>
-   </div>
-
-   <div class="panel">
-    <h3>Move History</h3>
-    <div class="history" id="history">No moves yet.</div>
-   </div>
-  </aside>
- </section>
-
- <section class="features">
-  <div class="feature" id="puzzles">
-   <div class="emoji">🧩</div>
-   <h3>Chess Puzzles</h3>
-   <p class="muted">Train your tactics.</p>
-  </div>
-  <div class="feature" id="lessons">
-   <div class="emoji">📚</div>
-   <h3>Chess Lessons</h3>
-   <p class="muted">Learn chess strategies.</p>
-  </div>
-  <div class="feature" id="profile">
-   <div class="emoji">🏆</div>
-   <h3>Player Profile</h3>
-   <p class="muted">Personal statistics coming soon.</p>
-  </div>
- </section>
-</main>
-
-<footer>© 2026 Chess Center | Play • Learn • Improve</footer>
 
 <script type="module">
-import {Chess} from "https://esm.sh/chess.js@1.4.0";
-
-const game=new Chess();
-
-const board=document.getElementById("board");
-const status=document.getElementById("status");
-const historyBox=document.getElementById("history");
-const turnBox=document.getElementById("turn");
-
-const symbols={
- wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",
- bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"
-};
-
-let selected=null;
-let reversed=false;
-let lastMove=null;
-let thinking=false;
-let timer=null;
-let whiteTime=600;
-let blackTime=600;
-let running=false;
-let snapshots=[];
-let hintSquare=null;
-
-function saveSnapshot(){
- snapshots.push({
-  fen:game.fen(),
-  whiteTime,blackTime
- });
-}
-
-function draw(){
- board.innerHTML="";
- const files="abcdefgh";
- const moves=selected?game.moves({square:selected,verbose:true}):[];
- const check=game.isCheck()?game.turn():null;
- const kingSquare=check?game.board().flatMap((row,r)=>row.map((p,c)=>p&&p.type==="k"&&p.color===check?files[c]+(8-r):null).filter(Boolean))[0]:null;
-
- for(let r=0;r<8;r++){
-  for(let f=0;f<8;f++){
-   const rank=reversed?r+1:8-r;
-   const file=reversed?7-f:f;
-   const square=files[file]+rank;
-   const piece=game.get(square);
-   const cell=document.createElement("div");
-
-   cell.className="square "+((rank+file)%2===0?"light":"dark");
-
-   if(square===selected)cell.classList.add("selected");
-   if(square===kingSquare)cell.classList.add("check");
-   if(lastMove&&(square===lastMove.from||square===lastMove.to))cell.classList.add("last");
-
-   const target=moves.find(m=>m.to===square);
-   if(target)cell.classList.add(piece?"capture":"target");
-
-   if(hintSquare===square)cell.classList.add("selected");
-
-   if(piece)cell.textContent=symbols[piece.color+piece.type];
-
-   cell.onclick=()=>clickSquare(square);
-   board.appendChild(cell);
-  }
- }
-
- updateInfo();
-}
-
-function updateInfo(){
- const history=game.history();
- let html="";
-
- for(let i=0;i<history.length;i+=2){
-  html+=(Math.floor(i/2)+1)+". "+history[i]+" "+(history[i+1]||"")+"<br>";
- }
-
- historyBox.innerHTML=html||"No moves yet.";
- document.getElementById("moveCount").textContent="Moves: "+Math.ceil(history.length/2);
-
- if(game.isCheckmate()){
-  status.textContent="Checkmate! "+(game.turn()==="w"?"Black":"White")+" wins!";
-  stopTimer();
- }else if(game.isStalemate()){
-  status.textContent="Draw by stalemate!";
-  stopTimer();
- }else if(game.isDraw()){
-  status.textContent="Game drawn!";
-  stopTimer();
- }else{
-  status.textContent=(game.turn()==="w"?"White":"Black")+" to move"+(game.isCheck()?" — CHECK!":"");
- }
-
- turnBox.textContent=game.turn()==="w"?"White to move":"Black to move";
-}
-
-function clickSquare(square){
- if(thinking||game.isGameOver()||!running)return;
- if(document.getElementById("mode").value==="computer"&&game.turn()==="b")return;
-
- const piece=game.get(square);
-
- if(selected){
-  try{
-   const move=game.move({
-    from:selected,
-    to:square,
-    promotion:"q"
-   });
-
-   if(move){
-    lastMove={from:move.from,to:move.to};
-    selected=null;
-    hintSquare=null;
-    draw();
-    startClock();
-    if(document.getElementById("mode").value==="computer"&&game.turn()==="b"){
-     thinking=true;
-     setTimeout(computerMove,300);
-    }
-    return;
-   }
-  }catch(e){}
- }
-
- if(piece&&piece.color===game.turn()){
-  selected=square;
- }else{
-  selected=null;
- }
- draw();
-}
-
-const values={p:100,n:320,b:330,r:500,q:900,k:20000};
-
-function evaluate(){
- let score=0;
- const b=game.board();
-
- for(let r=0;r<8;r++){
-  for(let c=0;c<8;c++){
-   const p=b[r][c];
-   if(!p)continue;
-
-   let value=values[p.type];
-
-   if(p.type==="p"){
-    value+=(p.color==="w"?6-r:r-1)*7;
-   }
-
-   if(p.type==="n"||p.type==="b"){
-    const center=3.5-Math.abs(3.5-c)+3.5-Math.abs(3.5-r);
-    value+=center*5;
-   }
-
-   score+=p.color==="w"?value:-value;
-  }
- }
-
- return score;
-}
-
-function search(depth,alpha,beta){
- if(depth===0||game.isGameOver())return evaluate();
-
- const moves=game.moves({verbose:true});
- const maximizing=game.turn()==="w";
- let best=maximizing?-Infinity:Infinity;
-
- for(const m of moves){
-  game.move({from:m.from,to:m.to,promotion:"q"});
-  const score=search(depth-1,alpha,beta);
-  game.undo();
-
-  if(maximizing){
-   best=Math.max(best,score);
-   alpha=Math.max(alpha,best);
-  }else{
-   best=Math.min(best,score);
-   beta=Math.min(beta,best);
-  }
-
-  if(beta<=alpha)break;
- }
-
- return best;
-}
-
-function computerMove(){
- if(game.isGameOver()||game.turn()!=="b"){
-  thinking=false;
-  return;
- }
-
- const moves=game.moves({verbose:true});
- const difficulty=Number(document.getElementById("difficulty").value);
- const depth=difficulty===1?1:difficulty===2?2:3;
-
- let best=null;
- let bestScore=Infinity;
-
- // Shuffle equally scored candidate order.
- for(let i=moves.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [moves[i],moves[j]]=[moves[j],moves[i]];
- }
-
- for(const m of moves){
-  game.move({from:m.from,to:m.to,promotion:"q"});
-  const score=search(depth-1,-Infinity,Infinity);
-  game.undo();
-
-  if(score<bestScore){
-   bestScore=score;
-   best=m;
-  }
- }
-
- if(best){
-  const move=game.move({
-   from:best.from,to:best.to,promotion:"q"
-  });
-  lastMove={from:move.from,to:move.to};
- }
-
- thinking=false;
- draw();
-}
-
-function showHint(){
- if(game.isGameOver())return;
- const moves=game.moves({verbose:true});
- if(!moves.length)return;
- const move=moves[Math.floor(Math.random()*moves.length)];
- hintSquare=move.from;
- selected=move.from;
- draw();
-}
-
-function startClock(){
- if(running)return;
- running=true;
-
- if(timer)clearInterval(timer);
-
- timer=setInterval(()=>{
-  if(game.isGameOver()){
-   stopTimer();
-   return;
-  }
-
-  if(game.turn()==="w")whiteTime--;
-  else blackTime--;
-
-  document.getElementById("whiteClock").textContent=format(whiteTime);
-  document.getElementById("blackClock").textContent=format(blackTime);
-
-  if(whiteTime<=0||blackTime<=0){
-   stopTimer();
-   status.textContent=whiteTime<=0?"Time over! Black wins!":"Time over! White wins!";
-  }
- },1000);
-}
-
-function stopTimer(){
- running=false;
- if(timer)clearInterval(timer);
- timer=null;
-}
-
-function format(seconds){
- seconds=Math.max(0,seconds);
- return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
-}
-
-function newGame(){
- stopTimer();
- game.reset();
- selected=null;
- lastMove=null;
- hintSquare=null;
- thinking=false;
- snapshots=[];
- whiteTime=Number(document.getElementById("timeControl").value)*60;
- blackTime=whiteTime;
- document.getElementById("whiteClock").textContent=format(whiteTime);
- document.getElementById("blackClock").textContent=format(blackTime);
- draw();
-}
-
-function undo(){
- if(thinking)return;
- if(!game.history().length)return;
-
- game.undo();
- if(document.getElementById("mode").value==="computer"&&game.turn()==="b"&&game.history().length){
-  game.undo();
- }
-
- selected=null;
- lastMove=null;
- draw();
-}
-
-function flip(){
- reversed=!reversed;
- selected=null;
- draw();
-}
-
-window.newGame=newGame;
-window.undo=undo;
-window.flip=flip;
-window.showHint=showHint;
-
-draw();
-</script>
-</body>
-      </html>
- 
 import { Chess } from "https://esm.sh/chess.js@1.4.0";
 
 const game = new Chess();
 
+let selected = null;
+let legalMoves = [];
+let flipped = false;
+let mode = "computer";
+let thinking = false;
+let moveHistory = [];
+
 const board = document.getElementById("board");
 const status = document.getElementById("status");
-const historyBox = document.getElementById("history");
-const turnBox = document.getElementById("turn");
-
-const symbols = {
+const movesList = document.getElementById("moves");
+const analysis = document.getElementById("analysis");
+ const symbols = {
   wk:"♔", wq:"♕", wr:"♖", wb:"♗", wn:"♘", wp:"♙",
   bk:"♚", bq:"♛", br:"♜", bb:"♝", bn:"♞", bp:"♟"
 };
 
-let selected = null;
-let reversed = false;
-let lastMove = null;
-let thinking = false;
-let timer = null;
-let whiteTime = 600;
-let blackTime = 600;
-let running = false;
-let hintSquare = null;
-let snapshots = [];
-
-function saveSnapshot() {
-  snapshots.push({
-    fen: game.fen(),
-    whiteTime,
-    blackTime
-  });
-}
-
 function draw() {
   board.innerHTML = "";
-
-  const files = "abcdefgh";
-  const moves = selected
-    ? game.moves({ square:selected, verbose:true })
-    : [];
-
-  const check = game.isCheck() ? game.turn() : null;
-  let kingSquare = null;
-
-  if (check) {
-    for (let r=0; r<8; r++) {
-      for (let c=0; c<8; c++) {
-        const p = game.board()[r][c];
-        if (p && p.type==="k" && p.color===check) {
-          kingSquare = files[c] + (8-r);
-        }
-      }
-    }
-  }
+  const files = ["a","b","c","d","e","f","g","h"];
 
   for (let r=0; r<8; r++) {
     for (let f=0; f<8; f++) {
-
-      const rank = reversed ? r+1 : 8-r;
-      const file = reversed ? 7-f : f;
-      const square = files[file] + rank;
+      const rank = flipped ? r+1 : 8-r;
+      const file = flipped ? files[7-f] : files[f];
+      const square = file+rank;
       const piece = game.get(square);
 
       const cell = document.createElement("div");
+      cell.className = "square "+((r+f)%2 ? "dark":"light");
 
-      cell.className = "square " +
-        ((rank+file)%2===0 ? "light":"dark");
+      if(square===selected) cell.classList.add("selected");
+      if(legalMoves.some(m=>m.to===square))
+        cell.classList.add("possible");
 
-      if (square===selected) cell.classList.add("selected");
-      if (square===kingSquare) cell.classList.add("check");
-
-      if (lastMove &&
-          (square===lastMove.from || square===lastMove.to)) {
-        cell.classList.add("last");
+      if(piece) {
+        const span = document.createElement("span");
+        span.className = piece.color==="w" ? "white-piece":"black-piece";
+        span.textContent = symbols[piece.color+piece.type];
+        cell.appendChild(span);
       }
 
-      const target = moves.find(m=>m.to===square);
-
-      if (target) {
-        cell.classList.add(piece ? "capture":"target");
-      }
-
-      if (hintSquare===square) {
-        cell.classList.add("selected");
-      }
-
-      if (piece) {
-        cell.textContent = symbols[piece.color+piece.type];
-      }
-
-      const coordinate = document.createElement("span");
-      coordinate.className = "coordinates";
-      coordinate.textContent = square;
-      cell.appendChild(coordinate);
-
-      cell.onclick = () => clickSquare(square);
-
+      cell.addEventListener("click",()=>clickSquare(square));
       board.appendChild(cell);
     }
   }
 
   updateInfo();
+  updateMoves();
 }
 
 function updateInfo() {
-  const history = game.history();
-  let html = "";
-
-  for (let i=0; i<history.length; i+=2) {
-    html += (Math.floor(i/2)+1) + ". " +
-      history[i] + " " +
-      (history[i+1] || "") + "<br>";
-  }
-
-  historyBox.innerHTML = html || "No moves yet.";
-
-  document.getElementById("moveCount").textContent =
-    "Moves: " + Math.ceil(history.length/2);
-
-  if (game.isCheckmate()) {
-    status.textContent = "Checkmate! " +
-      (game.turn()==="w" ? "Black":"White") + " wins!";
-    stopTimer();
-
-  } else if (game.isStalemate()) {
-    status.textContent = "Draw by stalemate!";
-    stopTimer();
-
-  } else if (game.isDraw()) {
-    status.textContent = "Game drawn!";
-    stopTimer();
-
+  if(game.isCheckmate()) {
+    status.textContent = "Shoh mot! O‘yin tugadi.";
+  } else if(game.isDraw()) {
+    status.textContent = "Durang!";
+  } else if(game.isCheck()) {
+    status.textContent = "Shoh! Navbat: "+(game.turn()==="w"?"Oq":"Qora");
   } else {
-    status.textContent =
-      (game.turn()==="w" ? "White":"Black") +
-      " to move" +
-      (game.isCheck() ? " — CHECK!":"");
+    status.textContent = "Navbat: "+(game.turn()==="w"?"Oq donalar":"Qora donalar");
   }
 
-  turnBox.textContent =
-    game.turn()==="w" ? "White to move":"Black to move";
+  if(game.isGameOver()) {
+    status.textContent += " Tahlilni boshlashing mumkin.";
+  }
+}
+
+function updateMoves() {
+  const history = game.history();
+  movesList.innerHTML = "";
+
+  for(let i=0;i<history.length;i+=2) {
+    const item = document.createElement("div");
+    item.className = "move-row";
+    item.textContent = `${Math.floor(i/2)+1}. ${history[i]} ${history[i+1]||""}`;
+    movesList.appendChild(item);
+  }
 }
 
 function clickSquare(square) {
-  if (thinking || game.isGameOver()) return;
-
-  if (
-    document.getElementById("mode").value==="computer" &&
-    game.turn()==="b"
-  ) return;
+  if(thinking || game.isGameOver()) return;
+  if(mode==="computer" && game.turn()==="b") return;
 
   const piece = game.get(square);
 
-  if (selected) {
-    try {
-      const move = game.move({
-        from:selected,
-        to:square,
-        promotion:"q"
-      });
-
-      if (move) {
-        lastMove = {from:move.from,to:move.to};
-        selected = null;
-        hintSquare = null;
-
-        draw();
-        startClock();
-
-        if (
-          document.getElementById("mode").value==="computer" &&
-          game.turn()==="b"
-        ) {
-          thinking = true;
-          setTimeout(computerMove,300);
-        }
-
-        return;
-      }
-    } catch(e) {}
-  }
-
-  if (piece && piece.color===game.turn()) {
-    selected = square;
-    hintSquare = null;
-  } else {
-    selected = null;
-  }
-
-  draw();
-}
-
-const values = {
-  p:100,
-  n:320,
-  b:330,
-  r:500,
-  q:900,
-  k:20000
-};
-
-function evaluate() {
-  let score = 0;
-  const b = game.board();
-
-  for (let r=0; r<8; r++) {
-    for (let c=0; c<8; c++) {
-      const p = b[r][c];
-      if (!p) continue;
-
-      let value = values[p.type];
-
-      if (p.type==="p") {
-        value += (p.color==="w" ? 6-r : r-1)*7;
-      }
-
-      if (p.type==="n" || p.type==="b") {
-        const center =
-          3.5-Math.abs(3.5-c) +
-          3.5-Math.abs(3.5-r);
-
-        value += center*5;
-      }
-
-      score += p.color==="w" ? value : -value;
+  if(selected===null) {
+    if(piece && piece.color===game.turn()) {
+      selected=square;
+      legalMoves=game.moves({square,verbose:true});
+      draw();
     }
-  }
-
-  return score;
-}
-
-function search(depth,alpha,beta) {
-  if (depth===0 || game.isGameOver()) return evaluate();
-
-  const moves = game.moves({verbose:true});
-  const maximizing = game.turn()==="w";
-
-  let best = maximizing ? -Infinity : Infinity;
-
-  for (const m of moves) {
-    game.move({
-      from:m.from,
-      to:m.to,
-      promotion:"q"
-    });
-
-    const score = search(depth-1,alpha,beta);
-    game.undo();
-
-    if (maximizing) {
-      best = Math.max(best,score);
-      alpha = Math.max(alpha,best);
-    } else {
-      best = Math.min(best,score);
-      beta = Math.min(beta,best);
-    }
-
-    if (beta<=alpha) break;
-  }
-
-  return best;
-}
-     
-function computerMove() {
-  if (game.isGameOver() || game.turn() !== "b") {
-    thinking = false;
     return;
   }
 
-  const moves = game.moves({ verbose:true });
-  const difficulty = Number(
-    document.getElementById("difficulty").value
-  );
-
-  const depth = difficulty===1 ? 1 :
-                difficulty===2 ? 2 : 3;
-
-  let best = null;
-  let bestScore = Infinity;
-
-  for (let i=moves.length-1; i>0; i--) {
-    const j = Math.floor(Math.random()*(i+1));
-    [moves[i],moves[j]] = [moves[j],moves[i]];
+  if(selected===square) {
+    selected=null;
+    legalMoves=[];
+    draw();
+    return;
   }
 
-  for (const m of moves) {
-    game.move({
-      from:m.from,
-      to:m.to,
+  try {
+    const move=game.move({
+      from:selected,
+      to:square,
       promotion:"q"
     });
 
-    const score = search(depth-1,-Infinity,Infinity);
-    game.undo();
+    selected=null;
+    legalMoves=[];
 
-    if (score<bestScore) {
-      bestScore = score;
-      best = m;
+    if(move) {
+      moveHistory.push({
+        fen: game.fen(),
+        san: move.san
+      });
+
+      draw();
+
+      if(game.isGameOver()) {
+        status.textContent="O‘yin tugadi! Endi tahlil qilishing mumkin.";
+      } else if(mode==="computer") {
+        thinking=true;
+        setTimeout(computerMove,300);
+      }
     }
+  } catch(error) {
+    if(piece && piece.color===game.turn()) {
+      selected=square;
+      legalMoves=game.moves({square,verbose:true});
+    } else {
+      selected=null;
+      legalMoves=[];
+    }
+    draw();
   }
+}
 
-  if (best) {
-    const move = game.move({
-      from:best.from,
-      to:best.to,
-      promotion:"q"
-    });
+// Stockfish dvigatelini ulash
+let stockfish = null;
+let stockfishReady = false;
+let engineLines = [];
 
-    lastMove = {
-      from:move.from,
-      to:move.to
+function startStockfish() {
+  return new Promise((resolve,reject)=>{
+    try {
+      stockfish = new Worker(
+        "https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-16.0-lite-single.js"
+      );
+
+      stockfish.onmessage = event => {
+        const line = String(event.data);
+
+        if(line==="uciok") {
+          stockfish.postMessage("isready");
+        }
+
+        if(line==="readyok") {
+          stockfishReady=true;
+          resolve(true);
+        }
+
+        engineLines.push(line);
+      };
+
+      stockfish.onerror = () => {
+        reject(new Error("Stockfish yuklanmadi"));
+      };
+
+      stockfish.postMessage("uci");
+    } catch(error) {
+      reject(error);
+    }
+  });
+}
+
+async function analyzePosition(fen) {
+  if(!stockfishReady) await startStockfish();
+
+  return new Promise(resolve=>{
+    let score=0;
+    let bestMove="";
+
+    const handler=event=>{
+      const line=String(event.data);
+
+      const cp=line.match(/score cp (-?\d+)/);
+      const mate=line.match(/score mate (-?\d+)/);
+      const best=line.match(/^bestmove (\S+)/);
+
+      if(cp) score=Number(cp[1]);
+      if(mate) score=Number(mate[1])*10000;
+
+      if(best) {
+        bestMove=best[1];
+        stockfish.removeEventListener("message",handler);
+        resolve({score,bestMove});
+      }
     };
+
+    stockfish.addEventListener("message",handler);
+    stockfish.postMessage("position fen "+fen);
+    stockfish.postMessage("go depth 12");
+  });
+     }// Kompyuter yurishi
+function computerMove() {
+  if (game.isGameOver()) {
+    thinking = false;
+    draw();
+    return;
   }
+
+  const moves = game.moves();
+
+  if (!moves.length) {
+    thinking = false;
+    draw();
+    return;
+  }
+
+  const move = moves[Math.floor(Math.random() * moves.length)];
+  game.move(move);
+  moveHistory.push({ fen: game.fen(), san: move.san });
 
   thinking = false;
   draw();
 }
 
-function showHint() {
-  if (game.isGameOver() || thinking) return;
-
-  const moves = game.moves({verbose:true});
-  if (!moves.length) return;
-
-  const move = moves[Math.floor(Math.random()*moves.length)];
-
-  hintSquare = move.from;
-  selected = move.from;
-
-  draw();
-}
-
-function startClock() {
-  if (running) return;
-
-  running = true;
-
-  if (timer) clearInterval(timer);
-
-  timer = setInterval(() => {
-    if (game.isGameOver()) {
-      stopTimer();
-      return;
-    }
-
-    if (game.turn()==="w") whiteTime--;
-    else blackTime--;
-
-    document.getElementById("whiteClock").textContent =
-      format(whiteTime);
-
-    document.getElementById("blackClock").textContent =
-      format(blackTime);
-
-    if (whiteTime<=0 || blackTime<=0) {
-      stopTimer();
-
-      status.textContent =
-        whiteTime<=0
-          ? "Time over! Black wins!"
-          : "Time over! White wins!";
-    }
-  },1000);
-}
-
-function stopTimer() {
-  running = false;
-
-  if (timer) clearInterval(timer);
-
-  timer = null;
-}
-
-function format(seconds) {
-  seconds = Math.max(0,seconds);
-
-  return Math.floor(seconds/60) + ":" +
-    String(seconds%60).padStart(2,"0");
-}
-
+// Yangi o‘yin
 function newGame() {
-  stopTimer();
-
   game.reset();
-
   selected = null;
-  lastMove = null;
-  hintSquare = null;
+  legalMoves = [];
+  moveHistory = [];
   thinking = false;
-  snapshots = [];
-
-  whiteTime = Number(
-    document.getElementById("timeControl").value
-  )*60;
-
-  blackTime = whiteTime;
-
-  document.getElementById("whiteClock").textContent =
-    format(whiteTime);
-
-  document.getElementById("blackClock").textContent =
-    format(blackTime);
-
+  analysis.innerHTML = "<p>O‘yin tugagach, tahlil shu yerda ko‘rinadi.</p>";
   draw();
 }
 
-function undo() {
-  if (thinking || !game.history().length) return;
+// Yurishni qaytarish
+function undoMove() {
+  if (thinking) return;
 
-  game.undo();
-
-  if (
-    document.getElementById("mode").value==="computer" &&
-    game.turn()==="b" &&
-    game.history().length
-  ) {
+  if (game.history().length) {
     game.undo();
+
+    if (mode === "computer" && game.history().length &&
+        game.turn() === "b") {
+      game.undo();
+    }
+
+    selected = null;
+    legalMoves = [];
+    moveHistory = [];
+    draw();
+  }
+}
+
+// Doskani aylantirish
+function flipBoard() {
+  flipped = !flipped;
+  draw();
+}
+
+// Tahlil uchun o‘yin tarixini tiklash
+async function analyzeGame() {
+  if (!game.isGameOver()) {
+    analysis.innerHTML = "<p>Avval o‘yinni tugat.</p>";
+    return;
   }
 
-  selected = null;
-  lastMove = null;
-  hintSquare = null;
+  const history = game.history();
+  if (!history.length) {
+    analysis.innerHTML = "<p>Tahlil uchun yurishlar yo‘q.</p>";
+    return;
+  }
 
-  draw();
+  analysis.innerHTML = "<p>Stockfish yuklanmoqda...</p>";
+
+  try {
+    if (!stockfishReady) await startStockfish();
+
+    const replay = new Chess();
+    const positions = [];
+
+    for (const san of history) {
+      const before = replay.fen();
+      replay.move(san);
+      positions.push({
+        san,
+        before,
+        after: replay.fen(),
+        color: replay.turn() === "b" ? "w" : "b"
+      });
+    }
+
+    analysis.innerHTML = "<p>Yurishlar tahlil qilinmoqda...</p>";
+
+    const results = [];
+
+    for (let i = 0; i < positions.length; i++) {
+      const p = positions[i];
+
+      const beforeResult = await analyzePosition(p.before);
+      const afterResult = await analyzePosition(p.after);
+
+      let beforeScore = beforeResult.score;
+      let afterScore = afterResult.score;
+
+      if (p.color === "b") {
+        beforeScore = -beforeScore;
+        afterScore = -afterScore;
+      }
+
+      const loss = beforeScore - afterScore;
+
+      let label = "Good";
+      let css = "good";
+
+      if (loss <= 10) {
+        label = "Best";
+      } else if (loss <= 30) {
+        label = "Excellent";
+      } else if (loss <= 70) {
+        label = "Good";
+      } else if (loss <= 130) {
+        label = "Inaccuracy";
+        css = "bad";
+      } else if (loss <= 250) {
+        label = "Mistake";
+        css = "bad";
+      } else {
+        label = "Blunder";
+        css = "bad";
+      }
+
+      results.push({
+        number: i + 1,
+        san: p.san,
+        label,
+        css,
+        loss
+      });
+
+      analysis.innerHTML = `
+        <h2>Stockfish tahlili</h2>
+        <p>${i + 1}/${positions.length} yurish tekshirildi...</p>
+      `;
+    }
+
+    let html = "<h2>♟ O‘yin tahlili</h2>";
+    let good = 0;
+    let total = results.length;
+
+    results.forEach(r => {
+      if (r.label === "Best" || r.label === "Excellent") good++;
+
+      html += `
+        <div class="analysis-row">
+          <b>${r.number}. ${r.san}</b>
+          <span class="${r.css}">${r.label}</span>
+          <small>Bahodagi yo‘qotish: ${r.loss} cp</small>
+        </div>
+      `;
+    });
+
+    const accuracy = total
+      ? Math.round((good / total) * 100)
+      : 0;
+
+    html += `<h2>Accuracy: ${accuracy}%</h2>`;
+    html += `<p>Jami tahlil qilingan yurishlar: ${total}</p>`;
+    html += `<p>Brilliant yurishlar alohida taktik tahlil talab qiladi.</p>`;
+
+    analysis.innerHTML = html;
+
+  } catch (error) {
+    analysis.innerHTML =
+      "<p>Stockfish ishga tushmadi. Internetni tekshir va qayta urin.</p>";
+  }
 }
 
-function flip() {
-  reversed = !reversed;
-  selected = null;
-  hintSquare = null;
-  draw();
-}
+// Tugmalar
+document.getElementById("newGame").addEventListener("click", newGame);
+document.getElementById("undo").addEventListener("click", undoMove);
+document.getElementById("flip").addEventListener("click", flipBoard);
 
-window.newGame = newGame;
-window.undo = undo;
-window.flip = flip;
-window.showHint = showHint;
+document.getElementById("analyze").addEventListener("click", analyzeGame);
+
+document.getElementById("mode").addEventListener("change", event => {
+  mode = event.target.value;
+  newGame();
+});
 
 draw();
 </script>
-
-</body>
-        </html>
-         
