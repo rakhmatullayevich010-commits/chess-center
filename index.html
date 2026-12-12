@@ -1,0 +1,126 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chess Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101b17;color:white;font-family:Arial,sans-serif}
+header{padding:18px;background:#172820;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:bold;color:#a3e6b5}
+nav{display:flex;gap:15px;justify-content:center;padding:15px;flex-wrap:wrap}
+nav a{color:white;text-decoration:none;font-size:14px}
+main{max-width:950px;margin:auto;padding:20px}
+h1{text-align:center;color:#a3e6b5}
+.subtitle{text-align:center;color:#b7c8be}
+.layout{display:grid;grid-template-columns:1fr 260px;gap:20px;margin-top:25px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1}
+.square{display:flex;align-items:center;justify-content:center;aspect-ratio:1;font-size:clamp(22px,7vw,52px);cursor:pointer;position:relative}
+.light{background:#eeeed2;color:#222}
+.dark{background:#769656;color:#222}
+.selected{outline:4px solid #f4d35e;outline-offset:-4px}
+.side{background:#1b3025;padding:18px;border-radius:12px}
+button{background:#a3e6b5;color:#102219;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:5px 0}
+.status{margin:15px 0;color:#a3e6b5}
+.features{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:25px}
+.feature{background:#1b3025;padding:20px;border-radius:10px;text-align:center}
+footer{text-align:center;padding:25px;color:#9eafa5}
+@media(max-width:650px){.layout{grid-template-columns:1fr}.side{order:2}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">♟ CHESS CENTER</div>
+<div>♙ Play • Learn • Win</div>
+</header>
+<nav>
+<a href="#">Home</a>
+<a href="#play">Play Chess</a>
+<a href="#puzzles">Puzzles</a>
+<a href="#lessons">Lessons</a>
+<a href="#tournaments">Tournaments</a>
+</nav>
+<main>
+<h1>Welcome to Chess Center</h1>
+<p class="subtitle">Your world of chess begins here.</p>
+<section class="layout" id="play">
+<div>
+<div class="board" id="board"></div>
+<div class="status" id="status">Loading chess game...</div>
+</div>
+<div class="side">
+<h2>♟ Play Chess</h2>
+<p>Play a game and improve your chess skills.</p>
+<button onclick="newGame()">New Game</button>
+<p id="turn">White to move</p>
+<hr>
+<h3>Coming soon</h3>
+<p>♟ Online Multiplayer</p>
+<p>🏆 Tournaments</p>
+<p>📊 Player Ratings</p>
+<p>📚 Chess Lessons</p>
+</div>
+</section>
+<section class="features">
+<div class="feature" id="puzzles">🧩<h3>Puzzles</h3><p>Train your tactics.</p></div>
+<div class="feature" id="lessons">📚<h3>Lessons</h3><p>Learn chess step by step.</p></div>
+<div class="feature" id="tournaments">🏆<h3>Tournaments</h3><p>Compete with players.</p></div>
+<div class="feature">📊<h3>Leaderboard</h3><p>Discover top players.</p></div>
+</section>
+</main>
+<footer>© 2026 Chess Center. All rights reserved.</footer>
+<script type="module">
+import { Chess } from "https://esm.sh/chess.js@1.4.0";
+const game = new Chess();
+const board = document.getElementById("board");
+const status = document.getElementById("status");
+const turn = document.getElementById("turn");
+const symbols = {
+wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",
+bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"
+};
+let selected = null;
+function draw(){
+ board.innerHTML="";
+ const files="abcdefgh";
+ const moves=selected?game.moves({square:selected,verbose:true}):[];
+ for(let r=7;r>=0;r--){
+  for(let f=0;f<8;f++){
+   const square=files[f]+(r+1);
+   const piece=game.get(square);
+   const cell=document.createElement("div");
+   cell.className="square "+((r+f)%2===0?"light":"dark");
+   if(square===selected)cell.classList.add("selected");
+   if(moves.some(m=>m.to===square))cell.style.boxShadow="inset 0 0 0 4px #e5c84b";
+   if(piece)cell.textContent=symbols[piece.color+piece.type];
+   cell.onclick=()=>clickSquare(square);
+   board.appendChild(cell);
+  }
+ }
+ turn.textContent=game.turn()==="w"?"White to move":"Black to move";
+ if(game.isCheckmate())status.textContent="Checkmate!";
+ else if(game.isDraw())status.textContent="Draw!";
+ else status.textContent=game.isCheck()?"Check!":"Game in progress";
+}
+function clickSquare(square){
+ const piece=game.get(square);
+ if(selected){
+  try{
+   const move=game.move({from:selected,to:square,promotion:"q"});
+   if(move){selected=null;draw();return;}
+  }catch(e){}
+ }
+ if(piece&&piece.color===game.turn())selected=square;
+ else selected=null;
+ draw();
+}
+window.newGame=()=>{
+ game.reset();selected=null;draw();
+};
+draw();
+</script>
+</body>
+  </html>
+  
